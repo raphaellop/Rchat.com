@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101522">
+<title>WebScanner — Éditeur visuel</title>
+<style>
+:root{--bg:#0d1220;--panel:#151c2d;--panel2:#1c263a;--line:#2a3650;--text:#edf2ff;--muted:#91a0ba;--blue:#6c8cff;--cyan:#5be1d2;--danger:#ff7487}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#202b42;color:var(--text);border-radius:9px;padding:9px 12px}button:hover{border-color:var(--blue);background:#293754}button.primary{background:linear-gradient(135deg,#597cff,#7967ed);border:0;font-weight:650}button:disabled{opacity:.45;cursor:not-allowed}
+.top{height:64px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:#111827;position:sticky;top:0;z-index:5}
+.brand{font-weight:850;letter-spacing:.3px;font-size:17px;white-space:nowrap}.brand span{color:var(--cyan)}.urlbar{display:flex;gap:8px;flex:1;max-width:850px}.urlbar input{flex:1;min-width:80px;background:#0c1322;border:1px solid var(--line);color:white;padding:10px 12px;border-radius:9px;outline:none}.urlbar input:focus{border-color:var(--blue)}
+.status{font-size:12px;color:var(--muted);white-space:nowrap}
+.app{display:grid;grid-template-columns:270px minmax(300px,1fr) 290px;height:calc(100vh - 64px);min-height:540px}
+.sidebar,.inspector{background:var(--panel);overflow:auto;padding:16px}.sidebar{border-right:1px solid var(--line)}.inspector{border-left:1px solid var(--line)}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#aab8d2;margin:5px 0 13px}.section{margin-bottom:22px}.hint{color:var(--muted);font-size:12px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;color:#b9c5dc}.field input[type=text],.field input[type=url],.field select{width:100%;background:#0d1525;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--text)}.field input[type=color]{width:100%;height:38px;border:1px solid var(--line);background:#0d1525;border-radius:8px;padding:3px}.field input[type=range]{width:100%;accent-color:var(--blue)}.row{display:flex;align-items:center;gap:8px}.row>*{flex:1;min-width:0}.toolbar{display:flex;gap:7px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:#111827}.workspace{min-width:0;display:flex;flex-direction:column}.stage{flex:1;min-height:0;background:#090e18;padding:16px;display:flex;flex-direction:column}.stage-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}.device{display:flex;gap:5px}.device button{padding:7px 10px;font-size:12px}.device button.active{border-color:var(--blue);background:#29385c}.preview-wrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:stretch;overflow:auto}.preview-frame{width:100%;height:100%;border:1px solid #34415b;border-radius:10px;background:white;transition:width .2s;box-shadow:0 18px 60px #0005}.preview-frame.tablet{width:768px;max-width:100%}.preview-frame.mobile{width:390px;max-width:100%}
+.bottom{height:35px;border-top:1px solid var(--line);padding:8px 14px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between}
+.file-list{display:grid;gap:6px}.file{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;font-size:12px}.file.active{border-color:var(--blue);background:#263454}.tag{font-size:10px;color:var(--cyan);background:#17363c;padding:3px 6px;border-radius:20px}
+.empty{height:100%;display:grid;place-items:center;text-align:center;color:#8f9db6;padding:25px}.empty strong{display:block;color:#eaf0ff;font-size:18px;margin-bottom:8px}.notice{padding:10px;border:1px solid #46506b;background:#20283a;border-radius:9px;color:#c5d0e5;font-size:12px;margin-top:10px}.notice.warn{border-color:#765b36;background:#382d20;color:#f4d7a4}
+.codearea{display:none;flex:1;min-height:0;background:#0b1120;color:#dce7ff;border:0;padding:16px;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;resize:none;outline:none;tab-size:2}
+#toast{position:fixed;bottom:48px;left:50%;transform:translateX(-50%);background:#24324c;border:1px solid #506486;padding:10px 15px;border-radius:10px;display:none;z-index:20;box-shadow:0 8px 30px #0008}
+small.muted{color:var(--muted)}.danger{color:var(--danger)}.pill{font-size:11px;color:#aab8d2;border:1px solid var(--line);padding:4px 7px;border-radius:20px}
+@media(max-width:950px){.app{grid-template-columns:220px minmax(250px,1fr)}.inspector{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:300px}.app{height:auto;min-height:calc(100vh - 64px)}.workspace{min-height:650px}}
+@media(max-width:650px){.top{height:auto;min-height:64px;flex-wrap:wrap;padding:10px}.brand{width:100%}.urlbar{width:100%;max-width:none}.app{display:flex;flex-direction:column;height:auto}.sidebar{border-right:0;border-bottom:1px solid var(--line)}.workspace{min-height:650px}.inspector{max-height:none}.status{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">WEB<span>SCANNER</span></div>
+  <div class="urlbar">
+    <input id="urlInput" type="url" placeholder="https://exemple.com" aria-label="Adresse du site à importer">
+    <button class="primary" id="loadUrl">Importer l’URL</button>
+    <button id="openFile">Ouvrir HTML</button>
+    <input id="fileInput" type="file" accept=".html,.htm,.txt" hidden>
+  </div>
+  <div class="status" id="status">Aucun projet ouvert</div>
+</header>
+
+<main class="app">
+  <aside class="sidebar">
+    <section class="section">
+      <h2>Projet</h2>
+      <div class="row">
+        <button id="newProject">Nouveau</button>
+        <button id="downloadHtml">Exporter HTML</button>
+      </div>
+      <div class="field">
+        <label for="proxyInput">Proxy de récupération (facultatif)</label>
+        <input id="proxyInput" type="url" placeholder="https://ton-serveur.fr/fetch?url=">
+      </div>
+      <p class="hint">Un site distant peut bloquer la lecture depuis le navigateur (CORS). Pour importer n’importe quel domaine, configure un proxy que tu contrôles.</p>
+    </section>
+    <section class="section">
+      <h2>Pages détectées</h2>
+      <div id="pages" class="file-list"><p class="hint">Importe une page pour commencer.</p></div>
+      <button id="scanLinks" style="width:100%;margin-top:8px" disabled>Explorer les liens de cette page</button>
+      <div class="notice">L’exploration reste limitée aux pages accessibles et au même domaine. Les espaces privés et pages protégées ne sont pas récupérés.</div>
+    </section>
+    <section class="section">
+      <h2>Fichiers du projet</h2>
+      <div id="files" class="file-list"><p class="hint">Les fichiers apparaîtront ici.</p></div>
+    </section>
+  </aside>
+
+  <section class="workspace">
+    <div class="toolbar">
+      <button id="visualTab" class="primary">✦ Édition visuelle</button>
+      <button id="sourceTab">Code source</button>
+      <button id="undo" disabled>↶ Annuler</button>
+      <button id="redo" disabled>↷ Rétablir</button>
+      <button id="compare">Comparer original</button>
+    </div>
+    <div class="stage" id="visualStage">
+      <div class="stage-head">
+        <div><strong id="stageTitle">Aperçu du site</strong> <span class="pill" id="selectedTag">Aucun élément sélectionné</span></div>
+        <div class="device">
+          <button data-device="desktop" class="active">Desktop</button>
+          <button data-device="tablet">Tablette</button>
+          <button data-device="mobile">Mobile</button>
+        </div>
+      </div>
+      <div class="preview-wrap">
+        <iframe id="preview" class="preview-frame" title="Prévisualisation du site" sandbox="allow-scripts allow-forms allow-popups"></iframe>
+        <div id="empty" class="empty"><div><strong>Ton atelier web est prêt.</strong>Entre une URL ou ouvre un fichier HTML pour commencer à modifier une copie du site.</div></div>
+      </div>
+    </div>
+    <textarea id="sourceEditor" class="codearea" spellcheck="false" aria-label="Code source HTML"></textarea>
+    <div class="bottom"><span id="bottomInfo">Les modifications sont locales à ce projet.</span><span>WebScanner • prototype</span></div>
+  </section>
+
+  <aside class="inspector">
+    <section class="section">
+      <h2>Propriétés de l’élément</h2>
+      <div id="noSelection" class="hint">Clique sur un élément dans l’aperçu pour afficher ses réglages.</div>
+      <div id="properties" hidden>
+        <div class="field"><label>Élément sélectionné</label><input id="elementName" type="text" readonly></div>
+        <div class="field"><label for="textValue">Texte</label><input id="textValue" type="text" placeholder="Contenu du texte"></div>
+        <div class="field"><label for="textColor">Couleur du texte</label><input id="textColor" type="color" value="#222222"></div>
+        <div class="field"><label for="bgColor">Couleur de fond</label><input id="bgColor" type="color" value="#ffffff"></div>
+        <div class="field"><label for="opacity">Opacité : <span id="opacityValue">100%</span></label><input id="opacity" type="range" min="0" max="100" value="100"></div>
+        <div class="field"><label for="fontSize">Taille du texte : <span id="fontSizeValue">16 px</span></label><input id="fontSize" type="range" min="8" max="80" value="16"></div>
+        <div class="field"><label for="radius">Arrondi : <span id="radiusValue">0 px</span></label><input id="radius" type="range" min="0" max="60" value="0"></div>
+        <div class="field"><label for="widthValue">Largeur</label><select id="widthValue"><option value="">Automatique</option><option value="100%">100 %</option><option value="75%">75 %</option><option value="50%">50 %</option><option value="fit-content">Ajustée au contenu</option></select></div>
+        <div class="row"><button id="resetElement">Réinitialiser</button><button id="deleteElement" class="danger">Masquer</button></div>
+        <p class="hint">Les réglages sont écrits dans le HTML/CSS de la copie en cours.</p>
+      </div>
+    </section>
+    <section class="section">
+      <h2>Informations</h2>
+      <p class="hint" id="projectInfo">Aucun fichier chargé.</p>
+      <div class="notice warn">WebScanner ne peut pas récupérer le code serveur privé (PHP, bases de données, secrets). Il travaille sur les ressources publiques reçues.</div>
+    </section>
+  </aside>
+</main>
+<div id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const state = {html:'', original:'', currentUrl:'', selected:null, history:[], future:[], pages:[], activePage:0, compare:false, sourceMode:false};
+  const preview = $('preview');
+  const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',3000)}
+  function setStatus(s){$('status').textContent=s}
+  function snapshot(){if(!state.html)return;state.history.push(state.html);if(state.history.length>80)state.history.shift();state.future=[];updateHistoryButtons()}
+  function updateHistoryButtons(){$('undo').disabled=!state.history.length;$('redo').disabled=!state.future.length}
+  function updateInfo(){$('projectInfo').textContent=state.html?`${new Blob([state.html]).size.toLocaleString('fr-FR')} octets • ${state.pages.length||1} page(s) chargée(s)`:'Aucun fichier chargé.'}
+  function normalizeHtml(source){
+    let html=source;
+    if(!/<html[\s>]/i.test(html)) html='<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+html+'</body></html>';
+    return html;
+  }
+  function injectEditor(html){
+    const script = `<script id="__webscanner_bridge">
+    (() => {
+      let active=null;
+      const send=(type,data)=>parent.postMessage({__webscanner:true,type,data},'*');
+      function clear(){if(active){active.style.outline=active.dataset.wsOutline||'';delete active.dataset.wsOutline;active=null}}
+      document.addEventListener('click',e=>{
+        const el=e.target.closest('body *'); if(!el||el.id==='__webscanner_bridge')return;
+        e.preventDefault();e.stopPropagation();clear();active=el;active.dataset.wsOutline=active.style.outline||'';active.style.outline='2px solid #3978ff';
+        const cs=getComputedStyle(el);send('select',{tag:el.tagName.toLowerCase(),id:el.id,classes:el.className&&typeof el.className==='string'?el.className:'',text:(el.innerText||el.alt||'').trim().slice(0,500),color:rgbHex(cs.color),bg:rgbHex(cs.backgroundColor),opacity:Math.round(parseFloat(cs.opacity)*100),fontSize:parseFloat(cs.fontSize)||16,radius:parseFloat(cs.borderRadius)||0,width:el.style.width||''});
+      },true);
+      function rgbHex(v){const m=v.match(/\\d+/g);if(!m||m.length<3)return '#ffffff';return '#'+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join('')}
+      window.addEventListener('message',e=>{const d=e.data;if(!d||d.__webscannerCommand!==true||!active)return;
+        if(d.action==='style'){for(const [k,v] of Object.entries(d.styles))active.style[k]=v}
+        if(d.action==='text'){const textNode=[...active.childNodes].find(n=>n.nodeType===3);if(textNode)textNode.nodeValue=d.value;else if(!active.children.length)active.textContent=d.value}
+        if(d.action==='hide')active.style.display='none';
+        if(d.action==='reset'){active.removeAttribute('style');}
+        if(d.action==='clear'){clear()}
+        send('changed',{});
+      });
+      send('ready',{});
+    })();
+    <\/script>`;
+    if(/<\/body>/i.test(html))return html.replace(/<\/body>/i,script+'</body>');
+    return html+script;
+  }
+  function render(){
+    if(!state.html)return;
+    $('empty').style.display='none';preview.style.display='block';
+    const base=state.currentUrl?`<base href="${esc(state.currentUrl)}">`:'';
+    let html=normalizeHtml(state.html);
+    if(/<head[^>]*>/i.test(html))html=html.replace(/<head([^>]*)>/i,`<head$1>${base}`);
+    else html=html.replace(/<html([^>]*)>/i,`<html$1><head>${base}</head>`);
+    preview.srcdoc=injectEditor(html);
+    $('sourceEditor').value=state.html;
+    updateInfo();
+  }
+  function loadHtml(html,name,url=''){
+    state.html=normalizeHtml(html);state.original=state.html;state.currentUrl=url;state.selected=null;state.history=[];state.future=[];
+    state.pages=[{name:name||'index.html',url,html:state.html}];state.activePage=0;
+    $('stageTitle').textContent=name||'index.html';$('selectedTag').textContent='Aucun élément sélectionné';
+    $('noSelection').hidden=false;$('properties').hidden=true;
+    $('pages').innerHTML=`<button class="file active">${esc(name||'index.html')} <span class="tag">actif</span></button>`;
+    $('files').innerHTML='<button class="file active">index.html <span class="tag">HTML</span></button>';
+    $('scanLinks').disabled=!url;$('urlInput').value=url||'';
+    setStatus('Projet chargé');render();updateHistoryButtons();toast('Page chargée dans une copie locale.');
+  }
+  function updateSourceFromPreview(){
+    try{
+      const doc=preview.contentDocument;
+      if(!doc)return;
+      const clone=doc.documentElement.cloneNode(true);
+      clone.querySelector('#__webscanner_bridge')?.remove();
+      clone.querySelectorAll('[data-ws-outline]').forEach(el=>{el.style.outline=el.dataset.wsOutline||'';delete el.dataset.wsOutline});
+      state.html='<!DOCTYPE html>\\n'+clone.outerHTML;
+      $('sourceEditor').value=state.html;updateInfo();
+    }catch(e){toast('Impossible de synchroniser le code de cet aperçu.')}
+  }
+  function post(action,extra={}){preview.contentWindow?.postMessage({__webscannerCommand:true,action,...extra},'*')}
+  window.addEventListener('message',e=>{
+    if(e.source!==preview.contentWindow||!e.data||!e.data.__webscanner)return;
+    if(e.data.type==='select'){
+      state.selected=e.data.data;$('selectedTag').textContent=state.selected.tag.toUpperCase();
+      $('noSelection').hidden=true;$('properties').hidden=false;
+      $('elementName').value=state.selected.tag+(state.selected.id?'#'+state.selected.id:'')+(state.selected.classes?'.'+state.selected.classes.trim().split(/\\s+/).join('.'):'');
+      $('textValue').value=state.selected.text;$('textColor').value=state.selected.color;$('bgColor').value=state.selected.bg;
+      $('opacity').value=state.selected.opacity;$('opacityValue').textContent=state.selected.opacity+'%';
+      $('fontSize').value=Math.min(80,Math.max(8,state.selected.fontSize));$('fontSizeValue').textContent=state.selected.fontSize+' px';
+      $('radius').value=Math.min(60,state.selected.radius);$('radiusValue').textContent=state.selected.radius+' px';
+      $('widthValue').value=state.selected.width;
+    }
+  });
+  function changeStyle(styles){if(!state.selected)return;snapshot();post('style',{styles});setTimeout(updateSourceFromPreview,80)}
+  $('textColor').addEventListener('input',e=>changeStyle({color:e.target.value}));
+  $('bgColor').addEventListener('input',e=>changeStyle({backgroundColor:e.target.value}));
+  $('opacity').addEventListener('input',e=>{$('opacityValue').textContent=e.target.value+'%';changeStyle({opacity:String(+e.target.value/100)})});
+  $('fontSize').addEventListener('input',e=>{$('fontSizeValue').textContent=e.target.value+' px';changeStyle({fontSize:e.target.value+'px'})});
+  $('radius').addEventListener('input',e=>{$('radiusValue').textContent=e.target.value+' px';changeStyle({borderRadius:e.target.value+'px'})});
+  $('widthValue').addEventListener('change',e=>changeStyle({width:e.target.value}));
+  $('textValue').addEventListener('change',e=>{if(!state.selected)return;snapshot();post('text',{value:e.target.value});setTimeout(updateSourceFromPreview,80)});
+  $('deleteElement').onclick=()=>{if(!state.selected)return;snapshot();post('hide');setTimeout(updateSourceFromPreview,80)};
+  $('resetElement').onclick=()=>{if(!state.selected)return;snapshot();post('reset');setTimeout(updateSourceFromPreview,80)};
+  $('undo').onclick=()=>{if(!state.history.length)return;state.future.push(state.html);state.html=state.history.pop();updateHistoryButtons();render()};
+  $('redo').onclick=()=>{if(!state.future.length)return;state.history.push(state.html);state.html=state.future.pop();updateHistoryButtons();render()};
+  $('visualTab').onclick=()=>{ $('visualStage').style.display='flex';$('sourceEditor').style.display='none';$('visualTab').classList.add('primary');$('sourceTab').classList.remove('primary');state.sourceMode=false};
+  $('sourceTab').onclick=()=>{if(state.html)updateSourceFromPreview();$('visualStage').style.display='none';$('sourceEditor').style.display='block';$('sourceTab').classList.add('primary');$('visualTab').classList.remove('primary');state.sourceMode=true};
+  $('sourceEditor').addEventListener('input',()=>{snapshot();state.html=$('sourceEditor').value;});
+  $('sourceEditor').addEventListener('change',render);
+  $('sourceEditor').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const a=e.target.selectionStart,b=e.target.selectionEnd;e.target.setRangeText('  ',a,b,'end')}});
+  $('downloadHtml').onclick=()=>{if(!state.html)return toast('Aucun projet à exporter.');if(!state.sourceMode)updateSourceFromPreview();const blob=new Blob([state.html],{type:'text/html;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='webscanner-site-modifie.html';a.click();URL.revokeObjectURL(a.href);toast('Export HTML préparé.')};
+  $('openFile').onclick=()=>$('fileInput').click();
+  $('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;loadHtml(await f.text(),f.name);e.target.value=''};
+  $('newProject').onclick=()=>{if(confirm('Créer un nouveau projet ? Les modifications non exportées seront perdues.')){state.html='';state.pages=[];preview.removeAttribute('srcdoc');preview.style.display='none';$('empty').style.display='grid';$('pages').innerHTML='<p class="hint">Importe une page pour commencer.</p>';$('files').innerHTML='<p class="hint">Les fichiers apparaîtront ici.</p>';$('scanLinks').disabled=true;setStatus('Aucun projet ouvert')}};
+  async function fetchPage(url){
+    const proxy=$('proxyInput').value.trim();
+    const target=proxy?proxy+encodeURIComponent(url):url;
+    const response=await fetch(target,{redirect:'follow'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    return await response.text();
+  }
+  $('loadUrl').onclick=async()=>{
+    let url=$('urlInput').value.trim();if(!url)return toast('Entre une adresse web.');
+    try{url=new URL(url).href}catch{return toast('Adresse URL invalide.')}
+    $('loadUrl').disabled=true;setStatus('Récupération…');
+    try{const html=await fetchPage(url);loadHtml(html,new URL(url).hostname,url)}
+    catch(err){setStatus('Import impossible');toast('Import bloqué : le site refuse probablement les requêtes cross-origin (CORS). Essaie un fichier HTML ou configure un proxy autorisé.');console.error(err)}
+    finally{$('loadUrl').disabled=false}
+  };
+  $('scanLinks').onclick=async()=>{
+    if(!state.currentUrl)return;
+    toast('Exploration des liens accessibles…');
+    try{
+      const doc=new DOMParser().parseFromString(state.html,'text/html');
+      const links=[...doc.querySelectorAll('a[href]')].map(a=>{try{return new URL(a.getAttribute('href'),state.currentUrl)}catch{return null}}).filter(u=>u&&u.origin===new URL(state.currentUrl).origin);
+      const unique=[...new Map(links.map(u=>[u.href,u])).values()].slice(0,12);
+      $('pages').innerHTML='';
+      for(const u of unique){
+        const b=document.createElement('button');b.className='file';b.textContent=u.pathname;
+        b.onclick=async()=>{try{const h=await fetchPage(u.href);snapshot();state.html=normalizeHtml(h);state.currentUrl=u.href;$('stageTitle').textContent=u.pathname;render();toast('Page chargée.')}catch{toast('Cette page ne peut pas être récupérée (CORS ou accès refusé).')}};
+        $('pages').appendChild(b);
+      }
+      if(!unique.length)$('pages').innerHTML='<p class="hint">Aucun lien interne trouvé.</p>';
+      toast(`${unique.length} lien(s) interne(s) détecté(s).`);
+    }catch{toast('Impossible d’analyser les liens.')}
+  };
+  $('compare').onclick=()=>{
+    if(!state.original)return toast('Aucune version originale disponible.');
+    state.compare=!state.compare;
+    if(state.compare){const edited=state.html;state.html=state.original;render();state.html=edited;$('compare').textContent='Revenir aux modifications';}
+    else{$('compare').textContent='Comparer original';render()}
+  };
+  document.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('[data-device]').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+    preview.classList.remove('tablet','mobile');if(b.dataset.device!=='desktop')preview.classList.add(b.dataset.device);
+  });
+  $('empty').style.display='grid';preview.style.display='none';
+})();
+</script>
+</body>
+</html>
