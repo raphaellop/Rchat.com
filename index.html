@@ -146,7 +146,9 @@
     des indices et des encouragements pour que TU trouves. 💪
   </div>
 
-  <button class="btn" onclick="startApp()">Commencer ✨</button>
+  <div id="home-error" class="setup-note" style="display:none;margin-top:14px"></div>
+
+  <button class="btn" id="start-btn" onclick="startApp()">Commencer ✨</button>
 </div>
 
 <!-- ==================== APPLICATION ==================== -->
@@ -189,8 +191,10 @@
     <a href="https://console.mistral.ai" target="_blank" rel="noopener" style="color:#4f46e5;font-weight:700">console.mistral.ai</a>.
   </p>
   <input type="password" id="s-key" placeholder="Nouvelle clé API…" />
+  <div id="s-test" class="setup-note" style="display:none;margin-top:12px"></div>
   <div class="row">
     <button class="btn" onclick="saveKey()">Enregistrer</button>
+    <button class="btn ghost" onclick="testKey()">Tester 🔌</button>
     <button class="btn ghost" onclick="document.getElementById('settings').close()">Fermer</button>
   </div>
 </dialog>
@@ -238,14 +242,55 @@ function setLvl(l) {
   });
 }
 
-function startApp() {
+function homeError(html) {
+  var box = document.getElementById("home-error");
+  box.style.display = "block";
+  box.innerHTML = html;
+}
+
+function setStartBtn(label, disabled) {
+  var b = document.getElementById("start-btn");
+  b.textContent = label;
+  b.disabled = !!disabled;
+  b.style.opacity = disabled ? ".6" : "1";
+}
+
+async function startApp() {
+  var errBox = document.getElementById("home-error");
+  errBox.style.display = "none";
+
   userName = document.getElementById("f-name").value.trim() || "champion(ne)";
   apiKey = document.getElementById("f-key").value.trim();
   if (!apiKey) apiKey = localStorage.getItem("tf_api_key") || "";
+
   if (!apiKey) {
-    alert("Il faut une clé API Mistral pour que le tuteur fonctionne. Crée-la gratuitement sur console.mistral.ai 🙂");
+    homeError(
+      "<b>Il manque une chose :</b> la clé API Mistral. Sans elle, le tuteur ne peut pas réfléchir. " +
+      "Crée un compte gratuit sur <a href='https://console.mistral.ai' target='_blank' rel='noopener' style='color:#4f46e5;font-weight:700'>console.mistral.ai</a>, " +
+      "puis « API Keys » → « Create new key », et colle la clé juste au-dessus. 🙂"
+    );
     return;
   }
+
+  setStartBtn("Test de connexion…", true);
+  var test = await testConnection();
+  setStartBtn("Commencer ✨", false);
+
+  if (!test.ok) {
+    if (test.network) {
+      homeError(
+        "<b>Connexion à l'IA impossible.</b> Tu es probablement dans l'aperçu du canvas, qui bloque l'accès à internet. " +
+        "<b>Solution :</b> télécharge ce fichier (bouton de téléchargement du canvas), ouvre-le dans ton navigateur (Chrome, Firefox…), colle ta clé et ça marchera. ✅"
+      );
+    } else {
+      homeError(
+        "<b>Clé API refusée par Mistral.</b> Vérifie qu'elle est complète (elle commence par une suite de lettres et chiffres) " +
+        "et qu'elle est bien active sur <a href='https://console.mistral.ai' target='_blank' rel='noopener' style='color:#4f46e5;font-weight:700'>console.mistral.ai</a>."
+      );
+    }
+    return;
+  }
+
   localStorage.setItem("tf_api_key", apiKey);
   document.getElementById("home").style.display = "none";
   document.getElementById("app").style.display = "flex";
@@ -253,6 +298,19 @@ function startApp() {
     userLevel === "primaire" ? "Primaire" : "Collège";
   document.getElementById("badge-hello").textContent = "👋 Salut " + userName + " !";
   newSession();
+}
+
+/* Test rapide : clé valide + accès réseau à l'IA */
+async function testConnection() {
+  try {
+    var res = await fetch("https://api.mistral.ai/v1/models", {
+      headers: { "Authorization": "Bearer " + apiKey }
+    });
+    if (res.status === 401 || res.status === 403) return { ok: false, network: false };
+    return { ok: true, network: false };
+  } catch (e) {
+    return { ok: false, network: true };
+  }
 }
 
 function openSettings() {
@@ -267,6 +325,26 @@ function saveKey() {
     addMsg("tutor", "Clé enregistrée ✅ Tu peux continuer tes devoirs !");
   }
   document.getElementById("settings").close();
+}
+
+async function testKey() {
+  var box = document.getElementById("s-test");
+  var k = document.getElementById("s-key").value.trim();
+  if (k) apiKey = k;
+  box.style.display = "block";
+  box.innerHTML = "Test en cours…";
+  var r = await testConnection();
+  if (r.ok) {
+    box.style.background = "#ecfdf5";
+    box.style.borderColor = "#a7f3d0";
+    box.style.color = "#065f46";
+    box.innerHTML = "<b>Connexion réussie !</b> La clé fonctionne et l'IA répond. ✅";
+    if (k) localStorage.setItem("tf_api_key", k);
+  } else if (r.network) {
+    box.innerHTML = "<b>Connexion à l'IA impossible ici.</b> Télécharge le fichier et ouvre-le directement dans ton navigateur : l'aperçu du canvas bloque internet.";
+  } else {
+    box.innerHTML = "<b>Clé refusée par Mistral.</b> Vérifie qu'elle est complète et active sur console.mistral.ai.";
+  }
 }
 
 /* ==================== CHAT ==================== */
