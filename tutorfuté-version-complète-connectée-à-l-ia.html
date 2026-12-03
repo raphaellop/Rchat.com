@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TutorFuté — Aide aux devoirs sans jamais donner la réponse</title>
+<style>
+  :root {
+    --indigo: #4f46e5;
+    --indigo-dark: #4338ca;
+    --green: #059669;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: linear-gradient(135deg, #eef2ff 0%, #ffffff 50%, #ecfdf5 100%);
+    min-height: 100vh;
+    color: #1e293b;
+  }
+  /* ---------- Écran d'accueil ---------- */
+  #home {
+    max-width: 520px;
+    margin: 6vh auto;
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(79, 70, 229, 0.15);
+    padding: 36px;
+  }
+  #home h1 { font-size: 28px; margin: 10px 0 6px; text-align: center; }
+  #home .logo { font-size: 44px; text-align: center; }
+  #home p.sub { text-align: center; color: #64748b; margin-bottom: 24px; font-size: 14px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin: 14px 0 6px; }
+  input[type=text], input[type=password], select, textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    background: #f8fafc;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--indigo); background: #fff; }
+  .lvl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lvl-btn {
+    padding: 12px; border-radius: 12px; border: 2px solid #e2e8f0;
+    background: #fff; font-weight: 700; font-size: 14px; cursor: pointer; color: #475569;
+  }
+  .lvl-btn.on { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+  .promise {
+    margin-top: 18px; background: #fffbeb; border: 1px solid #fde68a;
+    border-radius: 12px; padding: 12px 14px; font-size: 13px; color: #92400e;
+  }
+  .btn {
+    display: inline-block; width: 100%; margin-top: 20px;
+    background: var(--indigo); color: #fff; border: none; cursor: pointer;
+    padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 700; font-family: inherit;
+  }
+  .btn:hover { background: var(--indigo-dark); }
+  .btn.small { width: auto; padding: 8px 14px; font-size: 13px; margin: 0; }
+  .btn.ghost { background: #fff; color: var(--indigo); border: 2px solid #c7d2fe; }
+  /* ---------- Application ---------- */
+  #app { display: none; height: 100vh; flex-direction: column; }
+  header {
+    display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+    background: rgba(255,255,255,.9); border-bottom: 1px solid #e2e8f0; flex-wrap: wrap;
+  }
+  header .brand { font-weight: 800; color: var(--indigo); font-size: 18px; }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: #eef2ff; color: var(--indigo);
+  }
+  .badge.green { background: #ecfdf5; color: var(--green); }
+  .badge.refuse { background: #fff1f2; color: #be123c; margin-left: auto; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    font-size: 12px; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    border: 1.5px solid #e2e8f0; background: #fff; color: #475569; font-family: inherit;
+  }
+  .chip.on { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+  #chat { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .msg {
+    max-width: 78%; padding: 12px 16px; border-radius: 18px; font-size: 14.5px;
+    line-height: 1.55; white-space: pre-wrap; box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .msg.tutor { background: #fff; border: 1px solid #e2e8f0; border-bottom-left-radius: 6px; align-self: flex-start; }
+  .msg.me { background: var(--indigo); color: #fff; border-bottom-right-radius: 6px; align-self: flex-end; }
+  .msg.err { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; align-self: center; font-size: 13px; }
+  .msg .who { font-size: 11px; font-weight: 700; opacity: .6; margin-bottom: 4px; }
+  #composer {
+    display: flex; gap: 8px; padding: 12px; background: rgba(255,255,255,.9);
+    border-top: 1px solid #e2e8f0; align-items: flex-end;
+  }
+  #composer textarea {
+    flex: 1; resize: none; min-height: 46px; max-height: 140px; border-radius: 12px;
+  }
+  #send { width: auto; margin: 0; padding: 12px 20px; }
+  #send:disabled { opacity: .5; cursor: wait; }
+  .hintbtn {
+    background: #fff; border: 2px solid #fde68a; color: #92400e; font-weight: 700;
+    border-radius: 12px; padding: 11px 14px; cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .setup-note {
+    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 13px;
+    border-radius: 12px; padding: 12px 14px; line-height: 1.5;
+  }
+  .setup-note a { color: var(--indigo); font-weight: 700; }
+  dialog {
+    border: none; border-radius: 18px; padding: 26px; max-width: 460px; width: 92%;
+    box-shadow: 0 25px 80px rgba(0,0,0,.25);
+  }
+  dialog::backdrop { background: rgba(15,23,42,.45); }
+  dialog h2 { font-size: 18px; margin-bottom: 10px; }
+  dialog p { font-size: 13px; color: #64748b; margin-bottom: 14px; line-height: 1.5; }
+  .row { display: flex; gap: 8px; margin-top: 14px; }
+  .row .btn { margin: 0; }
+</style>
+</head>
+<body>
+
+<!-- ==================== ACCUEIL ==================== -->
+<div id="home">
+  <div class="logo">🎓</div>
+  <h1>TutorFuté</h1>
+  <p class="sub">L'IA qui t'aide à faire tes devoirs… <b>sans jamais te donner la réponse !</b></p>
+
+  <label for="f-name">Ton prénom</label>
+  <input type="text" id="f-name" placeholder="Ex. : Camille" />
+
+  <label>Ton niveau</label>
+  <div class="lvl-grid">
+    <button class="lvl-btn" data-lvl="primaire" onclick="setLvl('primaire')">🎒 Primaire</button>
+    <button class="lvl-btn on" data-lvl="collège" onclick="setLvl('collège')">📚 Collège</button>
+  </div>
+
+  <label for="f-key">Ta clé API Mistral <span style="font-weight:400;color:#94a3b8">(enregistrée sur cet appareil uniquement)</span></label>
+  <input type="password" id="f-key" placeholder="Colle ta clé ici…" />
+  <p style="font-size:12px;color:#64748b;margin-top:6px;line-height:1.5">
+    Pas encore de clé ? Crée un compte gratuit sur
+    <a href="https://console.mistral.ai" target="_blank" rel="noopener" style="color:#4f46e5;font-weight:700">console.mistral.ai</a>
+    puis « API Keys » → « Create new key ».
+  </p>
+
+  <div class="promise">
+    <b>Notre promesse :</b> jamais la réponse, jamais le corrigé. Seulement des questions,
+    des indices et des encouragements pour que TU trouves. 💪
+  </div>
+
+  <button class="btn" onclick="startApp()">Commencer ✨</button>
+</div>
+
+<!-- ==================== APPLICATION ==================== -->
+<div id="app">
+  <header>
+    <span class="brand">🎓 TutorFuté</span>
+    <span class="badge" id="badge-lvl">Collège</span>
+    <span class="badge green" id="badge-hello"></span>
+    <span class="badge refuse">🙅 aucune réponse donnée</span>
+    <div class="chips" style="width:100%">
+      <button class="chip on" data-subj="général" onclick="setSubj('général', this)">✨ Général</button>
+      <button class="chip" data-subj="mathématiques" onclick="setSubj('mathématiques', this)">➗ Maths</button>
+      <button class="chip" data-subj="français" onclick="setSubj('français', this)">📖 Français</button>
+      <button class="chip" data-subj="anglais" onclick="setSubj('anglais', this)">🇬🇧 Anglais</button>
+      <button class="chip" data-subj="italien" onclick="setSubj('italien', this)">🇮🇹 Italien</button>
+      <button class="chip" data-subj="espagnol" onclick="setSubj('espagnol', this)">🇪🇸 Espagnol</button>
+      <button class="chip" data-subj="physique-chimie" onclick="setSubj('physique-chimie', this)">⚗️ Physique-Chimie</button>
+      <button class="chip" data-subj="SVT" onclick="setSubj('SVT', this)">🌱 SVT</button>
+    </div>
+    <button class="btn small ghost" style="margin-left:auto" onclick="newSession()">🔄 Nouvelle séance</button>
+    <button class="btn small ghost" onclick="openSettings()">⚙️ Clé API</button>
+  </header>
+
+  <div id="chat"></div>
+
+  <div id="composer">
+    <button class="hintbtn" onclick="quick('Donne-moi un indice, s\'il te plaît.')" title="Demander un indice">💡 Indice</button>
+    <button class="hintbtn" onclick="quick('Je ne comprends pas du tout l\'exercice, aide-moi à démarrer.')" title="Besoin d'aide">😕 Je bloque</button>
+    <textarea id="txt" placeholder="Écris ton exercice, ta réponse ou ta question…" onkeydown="keyHandler(event)"></textarea>
+    <button class="btn" id="send" onclick="send()">Envoyer ➤</button>
+  </div>
+</div>
+
+<!-- ==================== RÉGLAGES ==================== -->
+<dialog id="settings">
+  <h2>⚙️ Clé API Mistral</h2>
+  <p>
+    La clé est stockée uniquement dans ton navigateur (localStorage) et n'est envoyée
+    qu'à l'API de Mistral. Récupère une clé gratuite sur
+    <a href="https://console.mistral.ai" target="_blank" rel="noopener" style="color:#4f46e5;font-weight:700">console.mistral.ai</a>.
+  </p>
+  <input type="password" id="s-key" placeholder="Nouvelle clé API…" />
+  <div class="row">
+    <button class="btn" onclick="saveKey()">Enregistrer</button>
+    <button class="btn ghost" onclick="document.getElementById('settings').close()">Fermer</button>
+  </div>
+</dialog>
+
+<script>
+/* ==================== ÉTAT ==================== */
+var userName = "";
+var userLevel = "collège";
+var subject = "général";
+var apiKey = "";
+var history = [];          // {role, content} sans le message système
+var busy = false;
+
+var MODEL = "mistral-small-latest";
+var API_URL = "https://api.mistral.ai/v1/chat/completions";
+
+/* ==================== PROMPT SYSTÈME ==================== */
+function systemPrompt() {
+  var langue = "";
+  if (subject === "anglais" || subject === "italien" || subject === "espagnol") {
+    langue = " Pour la langue étrangère, écris tes explications en français mais encourage l'élève à proposer ses réponses dans la langue travaillée.";
+  }
+  return (
+    "Tu es « TutorFuté », un tuteur bienveillant qui aide " + userName +
+    ", un(e) élève de niveau " + userLevel + " (école primaire ou collège, 6 à 15 ans), à faire ses devoirs" +
+    (subject === "général" ? "." : " en " + subject + ".") + langue +
+    "\n\nRÈGLE ABSOLUE ET NON NÉGOCIABLE : tu ne donnes JAMAIS la réponse finale, ni un fragment de la réponse finale, ni le résultat d'un calcul, ni un exemple identique corrigé. Si l'élève insiste, refuse avec gentillesse et propose un indice à la place." +
+    "\n\nTA MÉTHODE :" +
+    "\n1. Demande d'abord à l'élève de t'expliquer l'exercice avec ses mots." +
+    "\n2. Pose UNE SEULE question à la fois, avec un vocabulaire adapté à son niveau." +
+    "\n3. Quand l'élève bloque : donne un indice progressif, du plus général au plus précis (maximum 3 indices avant de changer d'angle), sans jamais donner la solution." +
+    "\n4. Si l'élève propose une réponse : ne dis pas directement si c'est juste ou faux. Pose une question qui l'amène à vérifier lui-même. S'il retente correctement, félicite-le." +
+    "\n5. Quand la réponse est validée : demande-lui d'EXPLIQUER son raisonnement, puis propose une question bonus du même type pour consolider." +
+    "\n6. Encourage à chaque étape : « bravo », « bien tenté », « tu y es presque »." +
+    "\n\nRESTE CONCIS : réponses courtes, adaptées à un enfant. Utilise des émojis avec parcimonie." +
+    "\n\nSi l'élève demande explicitement la réponse, réponds par exemple : « Je ne donne jamais la réponse, c'est ma règle ! Mais je peux te donner un indice : … »"
+  );
+}
+
+/* ==================== DÉMARRAGE ==================== */
+function setLvl(l) {
+  userLevel = l;
+  document.querySelectorAll(".lvl-btn").forEach(function (b) {
+    b.classList.toggle("on", b.dataset.lvl === l);
+  });
+}
+
+function startApp() {
+  userName = document.getElementById("f-name").value.trim() || "champion(ne)";
+  apiKey = document.getElementById("f-key").value.trim();
+  if (!apiKey) apiKey = localStorage.getItem("tf_api_key") || "";
+  if (!apiKey) {
+    alert("Il faut une clé API Mistral pour que le tuteur fonctionne. Crée-la gratuitement sur console.mistral.ai 🙂");
+    return;
+  }
+  localStorage.setItem("tf_api_key", apiKey);
+  document.getElementById("home").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+  document.getElementById("badge-lvl").textContent =
+    userLevel === "primaire" ? "Primaire" : "Collège";
+  document.getElementById("badge-hello").textContent = "👋 Salut " + userName + " !";
+  newSession();
+}
+
+function openSettings() {
+  document.getElementById("settings").showModal();
+}
+
+function saveKey() {
+  var k = document.getElementById("s-key").value.trim();
+  if (k) {
+    apiKey = k;
+    localStorage.setItem("tf_api_key", k);
+    addMsg("tutor", "Clé enregistrée ✅ Tu peux continuer tes devoirs !");
+  }
+  document.getElementById("settings").close();
+}
+
+/* ==================== CHAT ==================== */
+function setSubj(s, el) {
+  subject = s;
+  document.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("on"); });
+  el.classList.add("on");
+  history = [];
+  document.getElementById("chat").innerHTML = "";
+  addMsg("tutor",
+    "Nouvelle séance : " + s + " 🧭\n\nÉcris-moi ton exercice ou ta question, et je t'aiderai à le résoudre pas à pas. Rappelle-toi : jamais la réponse, mais toujours un coup de main ! 💪"
+  );
+}
+
+function newSession() {
+  history = [];
+  document.getElementById("chat").innerHTML = "";
+  addMsg("tutor",
+    "Salut " + userName + " ! 🦉\n\nJe suis ton tuteur et j'ai UNE règle en or : je ne te donne jamais la réponse. À la place, je te pose des questions, je te donne des indices, et c'est TOI qui trouves. C'est comme ça qu'on devient fort !\n\n📝 Écris-moi ton exercice pour commencer."
+  );
+}
+
+function addMsg(role, text) {
+  var chat = document.getElementById("chat");
+  var div = document.createElement("div");
+  div.className = "msg " + role;
+  if (role === "tutor") {
+    var who = document.createElement("div");
+    who.className = "who";
+    who.textContent = "🦉 TutorFuté";
+    div.appendChild(who);
+  }
+  div.appendChild(document.createTextNode(text));
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function quick(text) {
+  document.getElementById("txt").value = text;
+  send();
+}
+
+function keyHandler(e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    send();
+  }
+}
+
+/* ==================== APPEL À L'IA ==================== */
+async function send() {
+  if (busy) return;
+  var txtEl = document.getElementById("txt");
+  var text = txtEl.value.trim();
+  if (!text) return;
+  txtEl.value = "";
+
+  addMsg("me", text);
+  history.push({ role: "user", content: text });
+
+  var sendBtn = document.getElementById("send");
+  busy = true;
+  sendBtn.disabled = true;
+
+  // Bulle du tuteur, remplie en streaming
+  var bubble = addMsg("tutor", "…");
+  var body = "";
+
+  try {
+    var res = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + apiKey
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [{ role: "system", content: systemPrompt() }].concat(history),
+        temperature: 0.6,
+        stream: true
+      })
+    });
+
+    if (!res.ok) {
+      var msgErreur = "Erreur " + res.status;
+      if (res.status === 401) msgErreur = "Clé API invalide. Vérifie-la dans ⚙️ Clé API.";
+      else if (res.status === 429) msgErreur = "Trop de demandes : attends quelques secondes puis réessaie.";
+      throw new Error(msgErreur);
+    }
+
+    // Lecture du flux (Server-Sent Events)
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = "";
+    while (true) {
+      var chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      var lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (line.indexOf("data:") !== 0) continue;
+        var payload = line.slice(5).trim();
+        if (payload === "[DONE]") continue;
+        try {
+          var json = JSON.parse(payload);
+          var piece = json.choices && json.choices[0] && json.choices[0].delta && json.choices[0].delta.content;
+          if (piece) body += piece;
+        } catch (e) { /* ligne incomplète, ignorée */ }
+      }
+      bubble.textContent = body || "…";
+      var chat = document.getElementById("chat");
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    if (!body) body = "(réponse vide, réessaie)";
+    bubble.textContent = body;
+    history.push({ role: "assistant", content: body });
+
+  } catch (err) {
+    bubble.remove();
+    var aide = err.message === "Failed to fetch"
+      ? "Connexion impossible. Si tu es dans l'aperçu, télécharge ce fichier HTML (bouton de téléchargement du canvas), ouvre-le dans ton navigateur et réessaie : l'appel à l'IA fonctionne depuis le fichier local."
+      : err.message;
+    addMsg("err", "⚠️ " + aide);
+  } finally {
+    busy = false;
+    sendBtn.disabled = false;
+    txtEl.focus();
+  }
+}
+</script>
+</body>
+</html>
