@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090d1b">
+<title>Inspecteur Web — HTML / CSS / JS</title>
+<style>
+:root{color-scheme:dark;--bg:#090d1b;--panel:#111a2d;--panel2:#0d1526;--line:#24324d;--text:#eaf1ff;--muted:#91a1bd;--blue:#55a7ff;--violet:#9b7cff;--green:#57d6a0;--red:#ff7185;--yellow:#f6c96b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#1d3260 0,transparent 42%),var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:calc(16px + env(safe-area-inset-top)) 18px 14px;border-bottom:1px solid var(--line);background:#090f20d9;position:sticky;top:0;z-index:5;backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--violet));display:grid;place-items:center;font-size:21px;font-weight:800;box-shadow:0 7px 25px #527fff45}.brand h1{font-size:18px;margin:0}.brand p{margin:3px 0 0;color:var(--muted);font-size:12px}
+main{max-width:1250px;margin:auto;padding:16px 14px 40px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button,.filebtn{border:1px solid var(--line);background:#17233a;color:var(--text);border-radius:12px;padding:11px 14px;font:600 13px inherit;cursor:pointer;min-height:43px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button.primary{background:linear-gradient(110deg,#267fe0,#7656d9);border:0}button:active,.filebtn:active{transform:scale(.98)}button:disabled{opacity:.45}
+input[type=file]{display:none}.urlrow{display:flex;gap:8px;width:100%;margin-bottom:14px}.urlrow input{flex:1;min-width:0}
+input,textarea{background:#080f1e;border:1px solid var(--line);border-radius:11px;color:var(--text);padding:12px;font:14px ui-monospace,SFMono-Regular,monospace;outline:none}input:focus,textarea:focus{border-color:var(--blue)}
+.notice{padding:11px 13px;background:#19233a;border:1px solid #344565;border-radius:12px;color:#b9c9e6;font-size:12px;line-height:1.5;margin-bottom:14px}
+.notice strong{color:#fff}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.stat{background:linear-gradient(145deg,#17233a,#10192b);border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{display:block;font-size:21px;color:#fff}.stat span{font-size:11px;color:var(--muted)}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:9px;scrollbar-width:thin}.tab{white-space:nowrap}.tab.active{background:#20385b;border-color:#4b8dd8;color:#fff}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.panel{background:linear-gradient(160deg,#121d32,#0e1728);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}.panelhead{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}.panelhead h2{font-size:13px;margin:0}.sub{color:var(--muted);font-size:11px}.content{padding:12px}
+.codearea{width:100%;height:44vh;min-height:260px;resize:vertical;line-height:1.55;tab-size:2;white-space:pre;overflow:auto;border-radius:10px}
+.preview{width:100%;height:45vh;min-height:280px;background:white;border:0;border-radius:10px}
+.tree{max-height:48vh;overflow:auto;font:13px ui-monospace,monospace}.tree details{margin-left:12px}.tree summary{padding:5px 3px;cursor:pointer;color:#9fc8ff}.tree .leaf{margin:4px 0 4px 22px;color:#d0d9eb;overflow-wrap:anywhere}
+.resultlist{display:grid;gap:8px}.result{padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#0b1425;font-size:13px;overflow-wrap:anywhere}.result .kind{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);font-weight:800;margin-bottom:4px}.ok{color:var(--green)}.warn{color:var(--yellow)}.bad{color:var(--red)}
+.hidden{display:none!important}.foot{color:var(--muted);font-size:11px;text-align:center;padding:22px 4px}
+@media(min-width:850px){.workspace.split{grid-template-columns:1fr 1fr}.codearea{height:60vh}.preview{height:60vh}}
+@media(max-width:420px){main{padding:12px 10px 30px}.stats{grid-template-columns:repeat(2,1fr)}button,.filebtn{padding:10px 11px}.urlrow{flex-wrap:wrap}.urlrow input{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">&lt;/&gt;</div><div><h1>Inspecteur Web</h1><p>HTML · CSS · JavaScript · DOM</p></div></div></header>
+<main>
+ <div class="toolbar">
+  <label class="filebtn" for="file">📂 Importer un fichier</label><input id="file" type="file" accept=".html,.htm,.txt,text/html">
+  <button id="paste">✎ Coller du code</button><button id="analyze" class="primary">⌕ Analyser</button><button id="export">↓ Exporter</button>
+ </div>
+ <div class="urlrow"><input id="url" type="url" placeholder="https://exemple.com (accès selon les autorisations du site)"><button id="loadUrl">Ouvrir l’URL</button></div>
+ <div class="notice"><strong>À savoir :</strong> un navigateur bloque souvent la lecture du code d’un autre site (protection CORS). Pour inspecter un site sans restriction, importe son fichier HTML ou colle son code source. L’aperçu est isolé dans un cadre.</div>
+ <section class="stats">
+  <div class="stat"><b id="sLines">0</b><span>LIGNES</span></div><div class="stat"><b id="sTags">0</b><span>BALISES</span></div><div class="stat"><b id="sCss">0</b><span>STYLES</span></div><div class="stat"><b id="sJs">0</b><span>SCRIPTS</span></div>
+ </section>
+ <div class="tabs" role="tablist">
+  <button class="tab active" data-tab="source">Code source</button><button class="tab" data-tab="dom">Explorateur DOM</button><button class="tab" data-tab="analysis">Diagnostic</button><button class="tab" data-tab="preview">Aperçu</button><button class="tab" data-tab="assets">Ressources</button>
+ </div>
+ <section id="source" class="panel view"><div class="panelhead"><h2>Éditeur HTML</h2><span class="sub" id="filename">Aucun fichier chargé</span></div><div class="content"><textarea id="code" class="codearea" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Importe un fichier HTML ou colle ton code ici…"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button class="primary" id="refresh">Actualiser l’aperçu</button><button id="copy">Copier le code</button></div></div></section>
+ <section id="dom" class="panel view hidden"><div class="panelhead"><h2>Structure du document</h2><span class="sub">Arbre DOM</span></div><div class="content"><div id="tree" class="tree">L’arbre DOM apparaîtra après l’analyse.</div></div></section>
+ <section id="analysis" class="panel view hidden"><div class="panelhead"><h2>Diagnostic du code</h2><span class="sub" id="diagCount">En attente</span></div><div class="content"><div id="diagnostics" class="resultlist"><div class="result">Lance une analyse pour afficher les résultats.</div></div></div></section>
+ <section id="preview" class="panel view hidden"><div class="panelhead"><h2>Aperçu en direct</h2><span class="sub">Rendu isolé</span></div><div class="content"><iframe id="frame" class="preview" sandbox="allow-scripts allow-forms" title="Aperçu du site"></iframe></div></section>
+ <section id="assets" class="panel view hidden"><div class="panelhead"><h2>Ressources détectées</h2><span class="sub">Liens · images · scripts · CSS</span></div><div class="content"><div id="resources" class="resultlist">Aucune ressource analysée.</div></div></section>
+ <div class="foot">Inspecteur Web • Fonctionne localement dans Safari sur iPad • Les fichiers restent sur ton appareil.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const code=$('code');
+let currentName='code.html';
+const starter='<!DOCTYPE html>\\n<html lang="fr">\\n<head>\\n  <meta charset="UTF-8">\\n  <meta name="viewport" content="width=device-width, initial-scale=1">\\n  <title>Ma page</title>\\n  <style>body{font-family:Arial;padding:30px;background:#f2f5fa}</style>\\n</head>\\n<body>\\n  <h1>Bonjour !</h1>\\n  <p>Modifie ce code puis actualise l’aperçu.</p>\\n</body>\\n</html>';
+code.value=starter;
+function tab(name){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==name));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
+function parse(){const raw=code.value;const doc=new DOMParser().parseFromString(raw,'text/html');return {raw,doc};}
+function updatePreview(){ $('frame').srcdoc=code.value; }
+function addResult(kind,msg,cls=''){const d=document.createElement('div');d.className='result';d.innerHTML='<div class="kind '+cls+'"></div><div></div>';d.querySelector('.kind').textContent=kind;d.querySelector('div:last-child').textContent=msg;$('diagnostics').appendChild(d);}
+function analyze(){
+ const {raw,doc}=parse();const tags=[...doc.querySelectorAll('*')];const styles=doc.querySelectorAll('style,link[rel="stylesheet"]');const scripts=doc.querySelectorAll('script');
+ $('sLines').textContent=raw?raw.split(/\\r?\\n/).length:0;$('sTags').textContent=tags.length;$('sCss').textContent=styles.length;$('sJs').textContent=scripts.length;
+ const tree=$('tree');tree.innerHTML='';
+ function node(el,parent,depth){if(depth>7)return;const kids=[...el.children];const wrap=document.createElement(kids.length?'details':'div');if(kids.length){wrap.open=depth<2;const s=document.createElement('summary');s.textContent='<'+el.tagName.toLowerCase()+(el.id?' #'+el.id:'')+(el.classList.length?' .'+[...el.classList].join('.'):'')+'>';wrap.appendChild(s);kids.forEach(k=>node(k,wrap,depth+1));}else{wrap.className='leaf';wrap.textContent='<'+el.tagName.toLowerCase()+(el.id?' #'+el.id:'')+'>';}parent.appendChild(wrap);}
+ node(doc.documentElement,tree,0);
+ const out=$('diagnostics');out.innerHTML='';let count=0;
+ const title=doc.querySelector('title');if(!title||!title.textContent.trim()){addResult('SEO / HTML','Titre de page absent ou vide.','warn');count++;}
+ if(!doc.querySelector('meta[name="viewport"]')){addResult('Mobile','Balise viewport absente : l’affichage mobile peut être incorrect.','warn');count++;}
+ if(!doc.querySelector('meta[charset]')){addResult('Encodage','Déclaration de charset absente.','warn');count++;}
+ const imgs=[...doc.images];imgs.filter(i=>!i.hasAttribute('alt')).forEach(i=>{addResult('Accessibilité','Image sans attribut alt : '+(i.getAttribute('src')||'(source inconnue)'),'warn');count++;});
+ const ids=[...doc.querySelectorAll('[id]')].map(e=>e.id);const duplicates=ids.filter((v,i)=>ids.indexOf(v)!==i);[...new Set(duplicates)].forEach(id=>{addResult('Structure','Identifiant utilisé plusieurs fois : '+id,'bad');count++;});
+ const comments=(raw.match(/<!--/g)||[]).length, closes=(raw.match(/-->/g)||[]).length;if(comments!==closes){addResult('Syntaxe','Un commentaire HTML semble ne pas être fermé.','bad');count++;}
+ if(!doc.body||!doc.body.children.length){addResult('Structure','Aucun élément détecté dans le corps de page.','warn');count++;}
+ if(!count)addResult('Résultat','Aucun problème courant détecté par les contrôles rapides. Cela ne garantit pas que le code soit parfait.','ok');
+ $('diagCount').textContent=count+' point(s) à vérifier';
+ const res=$('resources');res.innerHTML='';let list=[];
+ doc.querySelectorAll('a[href]').forEach(e=>list.push(['Lien',e.getAttribute('href')]));
+ doc.querySelectorAll('img[src]').forEach(e=>list.push(['Image',e.getAttribute('src')]));
+ doc.querySelectorAll('script[src]').forEach(e=>list.push(['JavaScript',e.getAttribute('src')]));
+ doc.querySelectorAll('link[rel="stylesheet"]').forEach(e=>list.push(['CSS',e.getAttribute('href')]));
+ if(!list.length)res.textContent='Aucune ressource externe détectée.';else list.forEach(([k,v])=>{const d=document.createElement('div');d.className='result';const b=document.createElement('div');b.className='kind';b.textContent=k;const t=document.createElement('div');t.textContent=v;d.append(b,t);res.appendChild(d);});
+ updatePreview();
+}
+$('analyze').onclick=()=>{analyze();tab('analysis')};$('refresh').onclick=()=>{updatePreview();};$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;code.value=await f.text();currentName=f.name;$('filename').textContent=f.name;analyze();tab('source');e.target.value='';};
+$('paste').onclick=()=>{code.focus();code.select();};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(code.value);$('copy').textContent='Copié ✓';setTimeout(()=>$('copy').textContent='Copier le code',1400);}catch(e){code.select();document.execCommand('copy');}};
+$('export').onclick=()=>{const blob=new Blob([code.value],{type:'text/html;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=currentName||'page.html';a.click();URL.revokeObjectURL(a.href);};
+$('loadUrl').onclick=async()=>{let u=$('url').value.trim();if(!u)return;try{const parsed=new URL(u);if(!['http:','https:'].includes(parsed.protocol))throw Error('URL non autorisée');const r=await fetch(parsed.href);if(!r.ok)throw Error('Réponse HTTP '+r.status);code.value=await r.text();currentName='source-importee.html';$('filename').textContent=parsed.hostname;analyze();tab('source');}catch(e){alert('Impossible de lire ce site depuis Safari : '+e.message+'. C’est généralement une restriction CORS. Essaie d’importer le fichier HTML ou de coller son code source.');}};
+analyze();
+</script>
+</body></html>
